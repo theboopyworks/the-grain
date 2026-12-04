@@ -1,3 +1,7 @@
 node_modules/
 *.log
 .env
+
+# Windows pymanager installs CPython into the cwd when a bare `python` is
+# invoked; it is never project content.
+/Python/
