@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CustomCrawl</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="rail">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 26 L12 14 L18 20 L28 6" /><circle cx="12" cy="14" r="2.5"/><circle cx="18" cy="20" r="2.5"/><circle cx="28" cy="6" r="2.5"/><circle cx="4" cy="26" r="2.5"/></svg>
+      <span>CustomCrawl</span>
+    </div>
+
+    <ul class="health" id="health" aria-label="Server capabilities"></ul>
+
+    <section class="rail-section">
+      <h2>Recent jobs</h2>
+      <ol class="jobs" id="jobs"><li class="muted">No jobs yet.</li></ol>
+    </section>
+
+    <section class="rail-section">
+      <h2>Login sessions</h2>
+      <ul class="sessions" id="sessions"><li class="muted">None saved.</li></ul>
+      <button class="link" id="openSessions" type="button">Add a session</button>
+    </section>
+
+    <section class="rail-section">
+      <label class="field">
+        <span>API key</span>
+        <input id="apiKey" type="password" autocomplete="off" placeholder="Only if the server sets API_KEY">
+      </label>
+    </section>
+  </aside>
+
+  <main class="workspace">
+    <form class="command" id="command">
+      <div class="modes" role="radiogroup" aria-label="Mode">
+        <label><input type="radio" name="mode" value="crawl" checked><span>Crawl a site</span></label>
+        <label><input type="radio" name="mode" value="scrape"><span>Scrape a page</span></label>
+        <label><input type="radio" name="mode" value="map"><span>Map URLs</span></label>
+      </div>
+      <div class="url-row">
+        <input id="url" name="url" type="text" inputmode="url" required placeholder="https://docs.example.com" aria-label="URL" autocomplete="url">
+        <button class="primary" id="go" type="submit">Start crawl</button>
+      </div>
+
+      <details class="options">
+        <summary>Options</summary>
+        <div class="option-grid">
+          <label class="field crawl-only"><span>Page limit</span><input name="limit" type="number" min="1" value="100"></label>
+          <label class="field crawl-only"><span>Link depth</span><input name="maxDiscoveryDepth" type="number" min="0" placeholder="Unlimited"></label>
+          <label class="field crawl-only wide"><span>Only paths matching (regex, comma-separated)</span><input name="includePaths" placeholder="^/docs, ^/blog"></label>
+          <label class="field crawl-only wide"><span>Skip paths matching</span><input name="excludePaths" placeholder="^/tag/, \?page="></label>
+          <label class="field map-only wide"><span>Search within URLs</span><input name="search" placeholder="pricing"></label>
+          <label class="field not-map"><span>Logged in as</span><select name="session" id="sessionSelect"><option value="">Nobody</option></select></label>
+          <label class="field not-map"><span>Wait after load (ms)</span><input name="waitFor" type="number" min="0" max="60000" placeholder="0"></label>
+          <fieldset class="checks not-map">
+            <label><input type="checkbox" name="onlyMainContent" checked> Main content only</label>
+            <label><input type="checkbox" name="autoScroll" checked> Expand infinite scroll</label>
+            <label class="scrape-only"><input type="checkbox" name="screenshot"> Screenshot</label>
+            <label class="crawl-only"><input type="checkbox" name="respectRobots"> Obey robots.txt</label>
+            <label class="crawl-only"><input type="checkbox" name="crawlEntireDomain"> Whole domain, not just this path</label>
+            <label class="crawl-only"><input type="checkbox" name="allowSubdomains"> Include subdomains</label>
+          </fieldset>
+        </div>
+      </details>
+    </form>
+
+    <section class="survey" id="survey" hidden>
+      <header class="survey-head">
+        <div>
+          <h1 id="surveyTitle">Survey</h1>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="survey-actions">
+          <button type="button" id="cancel" hidden>Stop crawl</button>
+          <div class="exports" id="exports" hidden>
+            <span>Download</span>
+            <a data-format="llms.txt">llms.txt</a>
+            <a data-format="llms-full.txt">llms-full.txt</a>
+            <a data-format="zip">Markdown zip</a>
+            <a data-format="jsonl">JSONL</a>
+          </div>
+        </div>
+      </header>
+      <div class="meter" aria-hidden="true"><span id="meterFill"></span></div>
+
+      <div class="split">
+        <nav class="tree-pane" aria-label="Pages found">
+          <ul class="tree" id="tree"></ul>
+        </nav>
+        <article class="preview" id="preview">
+          <div class="preview-empty">
+            <p>Pick a page in the tree to read what was extracted.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="intro" id="intro">
+      <h1>Turn any website into clean, LLM-ready text.</h1>
+      <p>Enter a URL above. A crawl follows links, sitemaps, feeds and PDFs, and pages appear here as they are read. Bot-protected sites are retried in a real browser; pages behind a login work once you add a session.</p>
+    </section>
+  </main>
+
+  <dialog id="sessionDialog">
+    <form method="dialog" id="sessionForm">
+      <h2>Add a login session</h2>
+      <p class="muted">Saved sessions let scrapes and crawls see pages as a logged-in user. Cookies are stored on the server, so treat its data folder as secret.</p>
+      <label class="field"><span>Name</span><input name="name" required pattern="[A-Za-z0-9_\-]{1,64}" placeholder="my-account"></label>
+      <div class="modes small" role="radiogroup" aria-label="Session source">
+        <label><input type="radio" name="source" value="cookies" checked><span>Paste cookies</span></label>
+        <label><input type="radio" name="source" value="login"><span>Script a login</span></label>
+      </div>
+      <label class="field source-cookies"><span>Cookies (JSON export from a cookie extension, or cookies.txt)</span><textarea name="cookies" rows="6" placeholder='[{"name":"session","value":"…","domain":".example.com"}]'></textarea></label>
+      <div class="source-login" hidden>
+        <label class="field"><span>Login page URL</span><input name="loginUrl" placeholder="https://example.com/login"></label>
+        <label class="field"><span>Steps (JSON actions)</span><textarea name="actions" rows="6">[
+  {"type": "write", "selector": "#email", "text": "you@example.com"},
+  {"type": "write", "selector": "#password", "text": "your-password"},
+  {"type": "click", "selector": "button[type=submit]"},
+  {"type": "wait", "milliseconds": 3000}
+]</textarea></label>
+      </div>
+      <p class="error" id="sessionError" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="closeSessions">Cancel</button>
+        <button class="primary" type="submit">Save session</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

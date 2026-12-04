@@ -1,0 +1,38 @@
+# Benchmark stack for the distributed Rust crawl engine. Isolated from the main
+# compose project. Crawls an internal synthetic site (bench-site) so no real
+# sites are touched; ALLOW_LOCAL_URLS is on only because that target is private.
+#
+#   docker compose -f docker-compose.bench.yml up -d --build --scale crawl-worker=1
+#   node research/bench-distributed.mjs 500
+#   docker compose -f docker-compose.bench.yml up -d --scale crawl-worker=8
+#   node research/bench-distributed.mjs 500
+name: customcrawl-bench
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6379:6379"
+
+  bench-site:
+    image: node:24-alpine
+    working_dir: /app
+    volumes:
+      - ./research:/app:ro
+    command: ["node", "bench-site.mjs"]
+    environment:
+      BENCH_PAGES: "3000"
+      BENCH_FANOUT: "12"
+
+  crawl-worker:
+    build: ./rust-worker
+    image: crawl-worker:latest
+    depends_on:
+      - redis
+      - bench-site
+    environment:
+      REDIS_URL: redis://redis:6379
+      WORKER_CONCURRENCY: "32"
+      # The benchmark target resolves to a private compose address.
+      ALLOW_LOCAL_URLS: "true"

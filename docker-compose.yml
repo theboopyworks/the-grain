@@ -1,0 +1,70 @@
+name: customcrawl
+
+services:
+  customcrawl:
+    build: .
+    image: customcrawl:latest
+    ports:
+      - "${PORT:-3010}:3002"
+    environment:
+      # Set API_KEY to require "Authorization: Bearer <key>" on /v2 routes.
+      API_KEY: ${API_KEY:-}
+      CRAWL_CONCURRENCY: ${CRAWL_CONCURRENCY:-8}
+      JOB_TTL_HOURS: ${JOB_TTL_HOURS:-168}
+      # robots.txt is ignored by default; set true to obey it.
+      RESPECT_ROBOTS_TXT: ${RESPECT_ROBOTS_TXT:-false}
+      # Optional proxy for blocked sites, e.g. http://user:pass@host:port
+      PROXY_SERVER: ${PROXY_SERVER:-}
+      PROXY_USERNAME: ${PROXY_USERNAME:-}
+      PROXY_PASSWORD: ${PROXY_PASSWORD:-}
+      # Optional LLM for json/summary formats (any OpenAI-compatible API, or Ollama).
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      # Optional: read reddit.com through Reddit's official API (create a "script"
+      # app at https://www.reddit.com/prefs/apps).
+      REDDIT_CLIENT_ID: ${REDDIT_CLIENT_ID:-}
+      REDDIT_CLIENT_SECRET: ${REDDIT_CLIENT_SECRET:-}
+      REDDIT_USER_AGENT: ${REDDIT_USER_AGENT:-}
+      # Optional: raise adapter rate limits for GitHub and Stack Exchange.
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      STACKEXCHANGE_KEY: ${STACKEXCHANGE_KEY:-}
+      # Optional: a self-hosted SearXNG base URL enables POST /v2/search.
+      SEARXNG_URL: ${SEARXNG_URL:-}
+      # Set to redis://redis:6379 (and run `--profile distributed`) to enable the
+      # Rust-worker crawl engine: POST /v2/crawl with {"engine":"distributed"}.
+      REDIS_URL: ${REDIS_URL:-}
+    volumes:
+      # Jobs, crawl frontiers, cache and login sessions (secret) live here.
+      - customcrawl-data:/app/data
+    init: true
+    shm_size: 1gb
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    restart: unless-stopped
+
+  # --- distributed crawl engine (opt-in: `docker compose --profile distributed up`) ---
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    profiles: ["distributed"]
+    restart: unless-stopped
+
+  crawl-worker:
+    build: ./rust-worker
+    image: crawl-worker:latest
+    profiles: ["distributed"]
+    depends_on:
+      - redis
+    environment:
+      REDIS_URL: redis://redis:6379
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-32}
+      # Leave false in production; the SSRF guard blocks private targets.
+      ALLOW_LOCAL_URLS: ${ALLOW_LOCAL_URLS:-false}
+    # Scale horizontally: `docker compose --profile distributed up -d --scale crawl-worker=8`
+    restart: unless-stopped
+
+volumes:
+  customcrawl-data:

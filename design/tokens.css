@@ -1,0 +1,22 @@
+/* grain design tokens - internals-style system. Mirror of DESIGN-SYSTEM.md. */
+:root{
+  /* color */
+  --blue:#0562EF; --blue-deep:#021A4A; --blue-mid:#0A49C9;
+  --pale:#EEF4FE; --pale-2:#E3ECFB; --dim:#F4F8FF;
+  --ink:#05070D; --mute:#54657C; --mute-2:#687890;
+  --paper:#FFFFFF; --off:#FAFBFD; --line:#E3E9F2; --line-2:#CED9EA;
+  --hot:#FF5A3C; --hot-ink:#E0481F; --green:#17946B;
+  /* type */
+  --font-sans:"Geist Variable",-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"Geist Mono Variable",ui-monospace,"SF Mono",Menlo,monospace;
+  /* radius */
+  --r-input:8px; --r-card:12px; --r-panel:16px; --r-pill:999px;
+  /* shadow (hard offset, no blur) */
+  --shadow-hard:5px 5px 0 var(--ink);
+  --shadow-hard-blue:5px 5px 0 var(--blue-deep);
+  /* spacing scale */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px;
+  --s-6:24px; --s-7:32px; --s-8:40px; --s-9:48px; --s-10:64px;
+  /* focus */
+  --focus-ring:0 0 0 3px rgba(5,98,239,.15);
+}
