@@ -12,8 +12,20 @@ data-engineering learning platform built on CustomCrawl ingestion. Visual langua
 | `SCREENS.md` | Screen inventory — all 17 frames, their purpose, states, and prototype flows. |
 | `tokens.css` | Copy-paste CSS custom properties for the build (same values as DESIGN-SYSTEM.md). |
 | `design-board.html` | The full **Figma-style board** (all screens as frames), locked locally from the artifact. |
-| `prototype/index.html` | The **live prototype** — real DuckDB-WASM runs the SQL in-browser. Serve: `cd design/prototype && python -m http.server 8099`. |
-| `lesson-mockup.html` | Earlier static mockup (superseded by `prototype/`). |
+| `prototype/index.html` | The **live prototype** — real DuckDB-WASM runs the SQL in-browser. |
+
+## Viewing it locally
+
+```sh
+npm run design          # http://localhost:8099
+PORT=8100 npm run design # if 8099 is taken
+```
+
+- Prototype → `/prototype/` (needs internet: duckdb-wasm and the Geist fonts load from jsDelivr)
+- Design board → `/design-board.html`
+
+Use `npm run design`, not `python -m http.server` — a bare `python` on this machine
+installs CPython into the checkout.
 
 ## Published artifacts
 

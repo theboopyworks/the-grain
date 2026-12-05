@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
+    "design": "node scripts/serve-design.mjs",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
